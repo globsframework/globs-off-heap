@@ -80,14 +80,14 @@ public class GeneratedReadAllTest {
     @Test
     public void theWalkIsGeneratedOnlyWhenSomethingIsInstalledToGenerate() {
         Assertions.assertNull(ToGlobCallerFactory.generated());
-        Assertions.assertInstanceOf(PartitionedGlobReader.class, walkReaderOf(Dummy1Type.TYPE));
+        Assertions.assertInstanceOf(PartitionedGlobReader.class, readerOf(Dummy1Type.TYPE));
 
         installGenerator();
         Assertions.assertNotNull(ToGlobCallerFactory.generated());
-        Assertions.assertFalse(walkReaderOf(Dummy1Type.TYPE) instanceof PartitionedGlobReader);
+        Assertions.assertFalse(readerOf(Dummy1Type.TYPE) instanceof PartitionedGlobReader);
     }
 
-    private static GlobReader walkReaderOf(GlobType type) {
+    private static GlobReader readerOf(GlobType type) {
         return typeInfoOf(type).reader;
     }
 
@@ -96,13 +96,9 @@ public class GeneratedReadAllTest {
     }
 
     /**
-     * Read once per arm : the single emitted method, and a chunk small enough to make several parts of every
-     * type here — the last part is then the only one the field count does not fill, which is the case a
-     * chunked emitter gets wrong.
-     */
-    /**
-     * A GlobReader holds nothing per record, the generated one included : the offset is boxed into the call
-     * rather than parked in the reader, so one instance answers every walk of the type and every thread.
+     * A GlobReader holds nothing per record, the generated one included : the offset is passed as a plain
+     * {@code long} argument rather than parked in the reader, so one instance answers every walk of the type
+     * and every thread.
      * Reading the same records twice through the very same reader is what a stateful one would not survive.
      */
     @Test
@@ -146,7 +142,7 @@ public class GeneratedReadAllTest {
         installGenerator();
         Assertions.assertInstanceOf(PartitionedGlobReader.class, typeInfoOf(asked).reader);
         // the same type without the annotation gets the generated walk, so the store is the only difference
-        Assertions.assertFalse(walkReaderOf(Dummy1Type.TYPE) instanceof PartitionedGlobReader);
+        Assertions.assertFalse(readerOf(Dummy1Type.TYPE) instanceof PartitionedGlobReader);
 
         final Path directory = Files.createTempDirectory("loopRead");
         final List<Glob> written = List.of(asked.instantiate().set(id, 1).set(name, "one"),
@@ -159,6 +155,11 @@ public class GeneratedReadAllTest {
         Assertions.assertEquals(GSonUtils.encode(written.get(1), false), read.get(1));
     }
 
+    /**
+     * The partitioned pass, then one generated pass per arm : the single emitted method, and a chunk small
+     * enough to make several parts of every type here — the last part is then the only one the field count
+     * does not fill, which is the case a chunked emitter gets wrong.
+     */
     private void assertSameReadAll(GlobType type, List<Glob> written) throws IOException {
         final Path directory = Files.createTempDirectory("generatedReadAll");
         OffHeapTreeService.create(type).createWrite(directory).save(written);
