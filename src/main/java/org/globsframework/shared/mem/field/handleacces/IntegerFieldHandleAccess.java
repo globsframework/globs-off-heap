@@ -14,15 +14,10 @@ import java.lang.foreign.MemoryLayout;
 import java.lang.foreign.MemorySegment;
 import java.lang.foreign.ValueLayout;
 
-public final class IntegerFieldHandleAccess implements HandleAccess {
-    private final long fieldOffset;
-    private final IntegerField field;
-    private final GlobSetIntAccessor setAccessor;
+public record IntegerFieldHandleAccess(long fieldOffset, IntegerField field, GlobSetIntAccessor setAccessor) implements HandleAccess {
 
     public IntegerFieldHandleAccess(long fieldOffset, IntegerField field) {
-        this.fieldOffset = fieldOffset;
-        this.field = field;
-        setAccessor = field.getGlobType().getSetAccessor(field);
+        this(fieldOffset, field, field.getGlobType().getSetAccessor(field));
     }
 
     public static HandleAccess create(GroupLayout groupLayout, IntegerField field) {

@@ -21,19 +21,11 @@ import java.lang.foreign.ValueLayout;
 /*
   Do not support null glob in the array.
  */
-public final class GlobArrayInlineHandleAccess implements HandleAccess {
-    private final long lenOffset;
-    private final long dataOffset;
-    private final GlobArrayField<?> field;
-    private final GlobType targetType;
-    private final GlobSetGlobArrayAccessor setAccessor;
+public record GlobArrayInlineHandleAccess(long lenOffset, long dataOffset, GlobArrayField<?> field, GlobType targetType,
+                                          GlobSetGlobArrayAccessor setAccessor) implements HandleAccess {
 
     public GlobArrayInlineHandleAccess(long lenOffset, long dataOffset, GlobArrayField<?> field) {
-        this.lenOffset = lenOffset;
-        this.dataOffset = dataOffset;
-        this.field = field;
-        targetType = field.getTargetType();
-        setAccessor = field.getGlobType().getSetAccessor(field);
+        this(lenOffset, dataOffset, field, field.getTargetType(), field.getGlobType().getSetAccessor(field));
     }
 
     public static HandleAccess create(GroupLayout groupLayout, GlobArrayField<?> globField) {

@@ -14,17 +14,11 @@ import java.lang.foreign.MemoryLayout;
 import java.lang.foreign.MemorySegment;
 import java.lang.foreign.ValueLayout;
 
-public final class GlobHandleAccess implements HandleAccess {
-    private final long refOffset;
-    private final GlobField<?> field;
-    private final GlobType targetType;
-    private final GlobSetGlobAccessor setAccessor;
+public record GlobHandleAccess(long refOffset, GlobField<?> field, GlobType targetType,
+                               GlobSetGlobAccessor setAccessor) implements HandleAccess {
 
     public GlobHandleAccess(long refOffset, GlobField<?> field) {
-        this.refOffset = refOffset;
-        this.field = field;
-        targetType = field.getTargetType();
-        setAccessor = field.getGlobType().getSetAccessor(field);
+        this(refOffset, field, field.getTargetType(), field.getGlobType().getSetAccessor(field));
     }
 
     public static HandleAccess create(GroupLayout groupLayout, GlobField<?> globField) {

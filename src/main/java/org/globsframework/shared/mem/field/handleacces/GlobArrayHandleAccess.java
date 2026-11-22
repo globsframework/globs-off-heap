@@ -15,19 +15,11 @@ import java.lang.foreign.MemoryLayout;
 import java.lang.foreign.MemorySegment;
 import java.lang.foreign.ValueLayout;
 
-public final class GlobArrayHandleAccess implements HandleAccess {
-    private final long lenOffset;
-    private final long sequenceOffset;
-    private final GlobArrayField<?> field;
-    private final GlobType targetType;
-    private final GlobSetGlobArrayAccessor setAccessor;
+public record GlobArrayHandleAccess(long lenOffset, long sequenceOffset, GlobArrayField<?> field, GlobType targetType,
+                                    GlobSetGlobArrayAccessor setAccessor) implements HandleAccess {
 
     public GlobArrayHandleAccess(long lenOffset, long sequenceOffset, GlobArrayField<?> field) {
-        this.lenOffset = lenOffset;
-        this.sequenceOffset = sequenceOffset;
-        this.field = field;
-        targetType = field.getTargetType();
-        setAccessor = field.getGlobType().getSetAccessor(field);
+        this(lenOffset, sequenceOffset, field, field.getTargetType(), field.getGlobType().getSetAccessor(field));
     }
 
     public static HandleAccess create(GroupLayout groupLayout, GlobArrayField<?> globField) {

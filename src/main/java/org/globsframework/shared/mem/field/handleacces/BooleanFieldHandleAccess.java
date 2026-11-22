@@ -14,15 +14,11 @@ import java.lang.foreign.MemoryLayout;
 import java.lang.foreign.MemorySegment;
 import java.lang.foreign.ValueLayout;
 
-public final class BooleanFieldHandleAccess implements HandleAccess {
-    private final long fieldOffset;
-    private final BooleanField field;
-    private final GlobSetBooleanAccessor setAccessor;
+public record BooleanFieldHandleAccess(long fieldOffset, BooleanField field, GlobSetBooleanAccessor setAccessor)
+        implements HandleAccess {
 
     public BooleanFieldHandleAccess(long fieldOffset, BooleanField field) {
-        this.fieldOffset = fieldOffset;
-        this.field = field;
-        setAccessor = field.getGlobType().getSetAccessor(field);
+        this(fieldOffset, field, field.getGlobType().getSetAccessor(field));
     }
 
     public static HandleAccess create(GroupLayout groupLayout, BooleanField field) {

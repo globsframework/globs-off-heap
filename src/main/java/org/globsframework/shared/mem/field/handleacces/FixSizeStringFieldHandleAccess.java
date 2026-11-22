@@ -17,22 +17,21 @@ import java.lang.foreign.MemorySegment;
 import java.lang.foreign.ValueLayout;
 import java.lang.invoke.VarHandle;
 
-public final class FixSizeStringFieldHandleAccess implements HandleAccess {
-    private final StringField stringField;
-    private final long strBaseOffset;
-    private final int maxSize;
-    private final boolean canTruncate;
-    private final RecordLen lenAccess;
-    private final GlobSetStringAccessor setAccessor;
+public record FixSizeStringFieldHandleAccess(StringField stringField, long strBaseOffset, int maxSize,
+                                             boolean canTruncate, RecordLen lenAccess,
+                                             GlobSetStringAccessor setAccessor) implements HandleAccess {
 
     FixSizeStringFieldHandleAccess(StringField stringField, long lenOffset, long strBaseOffset) {
-        this.stringField = stringField;
-        this.strBaseOffset = strBaseOffset;
-        final Glob maxSize = stringField.getAnnotation(MaxSize.KEY);
-        this.maxSize = maxSize.getNotNull(MaxSize.VALUE);
-        canTruncate = maxSize.isTrue(MaxSize.ALLOW_TRUNCATE);
-        this.lenAccess = createLenAccess(this.maxSize, lenOffset);
-        setAccessor = stringField.getGlobType().getSetAccessor(stringField);
+        this(stringField, strBaseOffset, maxSizeOf(stringField), canTruncateOf(stringField),
+                createLenAccess(maxSizeOf(stringField), lenOffset), stringField.getGlobType().getSetAccessor(stringField));
+    }
+
+    static int maxSizeOf(StringField stringField) {
+        return stringField.getAnnotation(MaxSize.KEY).getNotNull(MaxSize.VALUE);
+    }
+
+    static boolean canTruncateOf(StringField stringField) {
+        return stringField.getAnnotation(MaxSize.KEY).isTrue(MaxSize.ALLOW_TRUNCATE);
     }
 
     /**

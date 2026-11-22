@@ -16,15 +16,11 @@ import java.lang.foreign.MemorySegment;
 import java.lang.foreign.ValueLayout;
 import java.time.LocalDate;
 
-public final class DateFieldHandleAccess implements HandleAccess {
-    private final DateField dateField;
-    private final long fieldOffset;
-    private final GlobSetDateAccessor setAccessor;
+public record DateFieldHandleAccess(DateField dateField, long fieldOffset, GlobSetDateAccessor setAccessor)
+        implements HandleAccess {
 
     DateFieldHandleAccess(DateField dateField, long fieldOffset) {
-        this.dateField = dateField;
-        this.fieldOffset = fieldOffset;
-        setAccessor = dateField.getGlobType().getSetAccessor(dateField);
+        this(dateField, fieldOffset, dateField.getGlobType().getSetAccessor(dateField));
     }
 
     public static DateFieldHandleAccess create(GroupLayout groupLayout, DateField dateField) {

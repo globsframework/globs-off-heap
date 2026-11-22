@@ -13,22 +13,16 @@ import java.lang.foreign.MemorySegment;
 import java.lang.foreign.ValueLayout;
 import java.nio.charset.StandardCharsets;
 
-public final class FixSize7BitsStringFieldHandleAccess implements HandleAccess {
-    private final StringField stringField;
-    private final long strBaseOffset;
-    private final int maxSize;
-    private final boolean canTruncate;
-    private final FixSizeStringFieldHandleAccess.RecordLen lenAccess;
-    private final GlobSetStringAccessor setAccessor;
+public record FixSize7BitsStringFieldHandleAccess(StringField stringField, long strBaseOffset, int maxSize,
+                                                  boolean canTruncate,
+                                                  FixSizeStringFieldHandleAccess.RecordLen lenAccess,
+                                                  GlobSetStringAccessor setAccessor) implements HandleAccess {
 
     FixSize7BitsStringFieldHandleAccess(StringField stringField, long lenOffset, long strBaseOffset) {
-        this.stringField = stringField;
-        this.strBaseOffset = strBaseOffset;
-        final Glob maxSize = stringField.getAnnotation(MaxSize.KEY);
-        this.maxSize = maxSize.getNotNull(MaxSize.VALUE);
-        canTruncate = maxSize.isTrue(MaxSize.ALLOW_TRUNCATE);
-        this.lenAccess = FixSizeStringFieldHandleAccess.createLenAccess(this.maxSize, lenOffset);
-        setAccessor = stringField.getGlobType().getSetAccessor(stringField);
+        this(stringField, strBaseOffset, FixSizeStringFieldHandleAccess.maxSizeOf(stringField),
+                FixSizeStringFieldHandleAccess.canTruncateOf(stringField),
+                FixSizeStringFieldHandleAccess.createLenAccess(FixSizeStringFieldHandleAccess.maxSizeOf(stringField), lenOffset),
+                stringField.getGlobType().getSetAccessor(stringField));
     }
 
     @Override

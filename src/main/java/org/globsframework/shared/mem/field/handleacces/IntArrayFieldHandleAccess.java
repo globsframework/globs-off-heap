@@ -17,20 +17,12 @@ import java.lang.foreign.MemoryLayout;
 import java.lang.foreign.MemorySegment;
 import java.lang.foreign.ValueLayout;
 
-public final class IntArrayFieldHandleAccess implements HandleAccess {
-    private final IntegerArrayField field;
-    private final long lenOffset;
-    private final long arrayBaseOffset;
-    private final Integer size;
-    private final GlobSetIntArrayAccessor setAccessor;
+public record IntArrayFieldHandleAccess(IntegerArrayField field, long lenOffset, long arrayBaseOffset, int size,
+                                        GlobSetIntArrayAccessor setAccessor) implements HandleAccess {
 
     public IntArrayFieldHandleAccess(long lenOffset, long arrayBaseOffset,
                                      int size, IntegerArrayField field) {
-        this.size = size;
-        this.field = field;
-        this.lenOffset = lenOffset;
-        this.arrayBaseOffset = arrayBaseOffset;
-        setAccessor = field.getGlobType().getSetAccessor(field);
+        this(field, lenOffset, arrayBaseOffset, size, field.getGlobType().getSetAccessor(field));
     }
 
     public static HandleAccess create(GroupLayout groupLayout, IntegerArrayField field) {

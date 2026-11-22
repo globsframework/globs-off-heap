@@ -15,17 +15,11 @@ import java.lang.foreign.MemoryLayout;
 import java.lang.foreign.MemorySegment;
 import java.lang.foreign.ValueLayout;
 
-public final class StringFieldHandleAccess implements HandleAccess {
-    private final StringField stringField;
-    private final long lenOffset;
-    private final long addrOffset;
-    private final GlobSetStringAccessor setAccessor;
+public record StringFieldHandleAccess(StringField stringField, long lenOffset, long addrOffset,
+                                      GlobSetStringAccessor setAccessor) implements HandleAccess {
 
     StringFieldHandleAccess(StringField stringField, long lenOffset, long addrOffset) {
-        this.stringField = stringField;
-        this.lenOffset = lenOffset;
-        this.addrOffset = addrOffset;
-        setAccessor = stringField.getGlobType().getSetAccessor(stringField);
+        this(stringField, lenOffset, addrOffset, stringField.getGlobType().getSetAccessor(stringField));
     }
 
     public static StringFieldHandleAccess create(GroupLayout groupLayout, StringField stringField) {

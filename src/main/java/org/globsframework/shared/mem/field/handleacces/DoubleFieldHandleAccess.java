@@ -14,15 +14,10 @@ import java.lang.foreign.MemoryLayout;
 import java.lang.foreign.MemorySegment;
 import java.lang.foreign.ValueLayout;
 
-public final class DoubleFieldHandleAccess implements HandleAccess {
-    private final long fieldOffset;
-    private final DoubleField field;
-    private final GlobSetDoubleAccessor setAccessor;
+public record DoubleFieldHandleAccess(long fieldOffset, DoubleField field, GlobSetDoubleAccessor setAccessor) implements HandleAccess {
 
     public DoubleFieldHandleAccess(long fieldOffset, DoubleField field) {
-        this.fieldOffset = fieldOffset;
-        this.field = field;
-        setAccessor = field.getGlobType().getSetAccessor(field);
+        this(fieldOffset, field, field.getGlobType().getSetAccessor(field));
     }
 
     public static HandleAccess create(GroupLayout groupLayout, DoubleField field) {

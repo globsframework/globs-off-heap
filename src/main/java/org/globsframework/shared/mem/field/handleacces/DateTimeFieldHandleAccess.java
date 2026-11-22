@@ -19,23 +19,22 @@ import java.util.Arrays;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 
-public final class DateTimeFieldHandleAccess implements HandleAccess {
-    private final long dateOffset;
-    private final long timeOffset;
-    private final long nanoOffset;
-    private final long zoneIdBaseOffset;
-    private final DateTimeField field;
-    private final GlobSetDateTimeAccessor setAccessor;
+public record DateTimeFieldHandleAccess(long dateOffset, long timeOffset, long nanoOffset, long zoneIdBaseOffset,
+                                        DateTimeField field, GlobSetDateTimeAccessor setAccessor,
+                                        ZoneMemo zoneMemo) implements HandleAccess {
 
     /**
      * Last zone id decoded, kept as the raw bytes next to the ZoneId they parse to. Records overwhelmingly
      * share one zone, and ZoneId.of is a String allocation plus a map lookup plus validation -- comparing a
      * few bytes is far cheaper. Volatile and immutable : a race just recomputes, it cannot publish a
-     * half-built pair.
+     * half-built pair. A holder of its own because a record has no mutable field : the record trusts the
+     * reference to the holder, the holder keeps the volatile.
      */
-    private volatile CachedZone cachedZone = new CachedZone(new byte[0], null);
+    static final class ZoneMemo {
+        volatile CachedZone cachedZone = new CachedZone(new byte[0], null);
+    }
 
-    private record CachedZone(byte[] bytes, ZoneId zoneId) {
+    record CachedZone(byte[] bytes, ZoneId zoneId) {
         boolean matches(byte[] other, int len) {
             return bytes.length == len && Arrays.equals(bytes, 0, len, other, 0, len);
         }
@@ -44,12 +43,8 @@ public final class DateTimeFieldHandleAccess implements HandleAccess {
     public DateTimeFieldHandleAccess(long dateOffset, long timeOffset,
                                      long nanoOffset, long zoneIdBaseOffset,
                                      DateTimeField field) {
-        this.dateOffset = dateOffset;
-        this.timeOffset = timeOffset;
-        this.nanoOffset = nanoOffset;
-        this.zoneIdBaseOffset = zoneIdBaseOffset;
-        this.field = field;
-        setAccessor = field.getGlobType().getSetAccessor(field);
+        this(dateOffset, timeOffset, nanoOffset, zoneIdBaseOffset, field,
+                field.getGlobType().getSetAccessor(field), new ZoneMemo());
     }
 
     public static HandleAccess create(GroupLayout groupLayout, DateTimeField field) {
@@ -114,13 +109,13 @@ public final class DateTimeFieldHandleAccess implements HandleAccess {
                 break;
             }
         }
-        final CachedZone cached = cachedZone;
+        final CachedZone cached = zoneMemo.cachedZone;
         final ZoneId zoneId;
         if (cached.matches(array, len)) {
             zoneId = cached.zoneId();
         } else {
             zoneId = ZoneId.of(new String(array, 0, len, StandardCharsets.US_ASCII));
-            cachedZone = new CachedZone(Arrays.copyOf(array, len), zoneId);
+            zoneMemo.cachedZone = new CachedZone(Arrays.copyOf(array, len), zoneId);
         }
         int year = (val1 >>> 9);
         int month = (val1 >>> 5) & 0xF;
