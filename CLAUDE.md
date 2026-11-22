@@ -195,13 +195,49 @@ The run before those, after core's caller SPI lost its erased interfaces, had ch
 module was already on the typed shape, and its four ratios came back within two points of the run that
 produced them (+11.5 / −8.8 / +31 / +10 %).
 
+**The fourteen `HandleAccess` are records** (`94d2e21`), and that is for the generated walk alone. It reads
+each accessor from a `static final`, so the receiver is a constant — but the fields of an ordinary `final`
+class are not trusted, so `fieldOffset` and `setAccessor` were reloaded on every call. Record components are
+trusted finals: they fold, and `setAccessor.set` becomes a constant, monomorphic call. The partitioned walk
+takes its receiver out of an array, so nothing folds there and it does not move — it is the control. The two
+tables above predate this. Same session, 5 forks, generated walk before → after:
+
+| generated walk | before | `-XX:+TrustFinalNonStaticFields` | records | |
+| --- | --- | --- | --- | --- |
+| `readAll` narrow | 376.6 | 383.2 | 379.1 ± 5.4 | noise |
+| `readAll` wide | 112.2 | 112.4 | 111.8 ± 2.0 | noise |
+| `readAll` narrowFewKinds | 1938.9 | 2231.0 | 2216.5 ± 15.0 | **+14.3 %** |
+| `readAll` wideFewKinds | 624.7 | 646.2 | 647.0 ± 4.4 | **+3.6 %** |
+| `read` narrow, k ops/s | 3935 | 4225 | 4160 ± 154 | **+5.7 %** |
+| `read` wide | 1480 | 1487 | 1449 ± 43 | noise |
+| `read` narrowFewKinds | 16012 | 18861 | 19224 ± 105 | **+20.1 %** |
+| `read` wideFewKinds | 4693 | 4962 | 5007 ± 100 | **+6.7 %** |
+
+The flag trusts every final field of the JVM, core's included, so it is the upper bound — and the records
+reach it, i.e. the gain was the accessors' own fields and nothing in core. Converting only the int / long /
+double accessors already gave all of it on the few-kinds shapes but none of the `read narrow` gain, which came
+with the eleven others. **A new `HandleAccess` must be a record** to keep this; one with mutable state puts it
+in a holder object, the way `DateTimeFieldHandleAccess` keeps its zone memo in `ZoneMemo`.
+
+Where that leaves the two walks, same run, generated against partitioned: `readAll` +10.0 % narrow,
+**−10.7 % wide**, +52 % narrowFewKinds, +12.9 % wideFewKinds; `read` +15.4 % / **−7.3 %** / +66 % / +2.1 %
+(`read wideFewKinds` was −9 % before the records). `wide` is still the one shape the generated walk loses on,
+and the records did nothing for it.
+
+**What the partitioned reader is worth against the megamorphic loop** it replaced (one loop over
+`HandleAccess[]`, measured with a throwaway arm, 5 forks): `readAll` +3.7 % narrow, **+28.5 % wide**,
++16.3 % narrowFewKinds, +27.9 % wideFewKinds; `read` +7.4 % (intervals overlapping) / +17.2 % / +7.9 % /
++29.1 %. The generated walk beats the megamorphic loop on every shape, `wide` included (+10 % on `readAll`),
+so the partitioned reader only matters where nothing generates, on a `HeapLoopRead` type, and for the two
+subset reads — and there, removing it would cost up to 28 % on a wide record.
+
 **Which of the two wins is not predictable from the type**, and that is a measured statement, not a shrug.
 `PerfTypeFamily.Shape` carries fifteen of them; twelve have been swept, and the generated walk wins ten of
 those, from +2 % to +31 %, and loses two — `wide` and `wideSmallBig`. The `kinds4`/`kinds6`/`kinds9`/`kinds12`
 shapes were added to interpolate that series and have never been measured. Only the four default shapes were
 re-measured since (the table above); the twelve-shape sweep and the five refutations below are from the
 original run and were not redone.
-Five candidate rules were measured and each refuted:
+Six candidate rules were measured and each refuted:
 
 | candidate rule | what killed it |
 | --- | --- |
@@ -210,6 +246,7 @@ Five candidate rules were measured and each refuted:
 | how much big-bodied accessor code the type holds | 45 fields of which 24 fixed-size strings wins **+20 %**; the sweep `mixed6…mixed36` wins at every point |
 | number of distinct kinds | `kinds15` — 45 fields, 15 kinds, like `wide` — wins **+11.9 %** in the same run where `wide` loses 8.8 % |
 | the width of the largest field | `wideSmallBig`, `wide` with its 200-char string cut to 40, loses **more** (−14.9 %) |
+| the order of the calls (the partitioned walk groups the fields by kind, the generated one interleaves them) | the generated walk with its `HandleAccess[]` sorted into the partitioned order measures the same as unsorted: `wide` 112.1 against 110.4 on `readAll` (partitioned 121.5), `kinds15` 176.4 against 174.5 — and `kinds15` and `wideFewKinds` were winning while interleaved anyway. That also rules out the order of the record accesses and of the writes into the Glob's `Object[]` |
 
 `wide` and `kinds15` have the same field count, the same fifteen kinds and the same ten accessor classes, and
 differ by three fields (9 int / 3 double against 6 / 6). They land twenty points apart. This is a JIT
@@ -238,7 +275,8 @@ most, and putting a barrier back in the code — an ordinary class in front of t
 `ToGlobFunction` version had one — would be a net loss. There is no spill storm either: 1 % of the
 instructions in the generated method's hot regions are stack stores.
 
-Seven hypotheses have now been measured on this one shape and none of them carries the gap. What is left is
+Eight hypotheses have now been measured on this one shape (the order of the calls being the eighth, see the
+table above) and none of them carries the gap. What is left is
 that the same instruction stream schedules worse on this particular mix of fields, and the useful thing to
 know is that **the next idea should be tested before it is believed** — the files to do it with are in
 `src/test/resources`, and `PerfTypeFamily`'s fifteen shapes are there to keep an explanation honest.
@@ -261,6 +299,14 @@ shape when the from-Glob side was generalised, where for a while it was not impl
 Four chunk sizes, one number, against 140.1 ± 3.1 for the partitioned reader. Inlining is decided from the
 compilation root and is transitive, so splitting the emitted method does not reduce how much code sits under
 that root — which is why the answer did not depend on which emitter produced the methods.
+
+**On `wideFewKinds` the chunk does move, and in both directions at once** (5 forks, same run, before the
+records): `readAll` 623.2 for one method against 681.9 / 681.1 / 663.3 / 676.6 for chunks of 8 / 12 / 16 / 24,
+**+6 to +9 %** — even 24, i.e. two parts — but `read` 4664 k against 3226 / 3221 / 3659 / 3384 k, **−22 to
+−31 %**, below the partitioned reader (4861 k). `wide` in that run said again what the table above says
+(`readAll` +1 to +4 %, `read` −4 to −7 %). One reader serves both passes, so a chunk trades one for the other
+and cannot be picked per type without knowing which pass dominates — which is why it stays a globs-generate
+system property and was not put on `ToGlobCallerFactory`.
 
 **Two `-XX:CompilerDirectivesFile` files in `src/test/resources`** settled what the loss was *not*, back when
 it was 19 %: `deinline-cheap-accessors.json` puts the partitioned arm into the generated arm's compilation
@@ -287,8 +333,9 @@ Still on the table, in rough order of what a profile says:
 - splitting the `HandleAccess[]` walk per field kind is **done** — `PartitionedGlobReader`, one monomorphic
   loop per kind instead of one megamorphic call site for the 14 implementations — nine typed loops, the four
   Glob-valued kinds and the int array riding together in `others`. What is left of that cost
-  is the missed inlining, and "The generated walk" above says what removing it is worth.
-- what makes `wide` the one shape the generated walk loses on. Five structural rules were refuted (see "The
+  is the missed inlining, and "The generated walk" above says what removing it is worth — and what the
+  partitioned reader is worth against the loop it replaced.
+- what makes `wide` the one shape the generated walk loses on. Six structural rules were refuted (see "The
   generated walk"), and what is left to look at is the compiled code itself — the gap is pure IPC over an
   identical instruction stream, so it is a decode or scheduling effect, and `-prof perfasm` on the two 45-field
   shapes that disagree (`wide` and `kinds15`) is where it would show.
