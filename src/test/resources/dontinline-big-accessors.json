@@ -1,4 +1,4 @@
-// Frees the generated walk's inlining budget by refusing the three big leaves -- see "The generated walk" in CLAUDE.md. Changes nothing.
+// Frees the generated walk's inlining budget by refusing the three big leaves -- see "The generated walk" in AGENTS.md. Changes nothing.
 [
   {
     match: ["*::*"],

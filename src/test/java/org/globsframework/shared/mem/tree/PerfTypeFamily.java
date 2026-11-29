@@ -27,7 +27,7 @@ import java.time.ZonedDateTime;
  * globs-grpc's GeneratedGlobPerfTest does for the same reason.
  * <p>
  * {@link Shape} is the second axis : one block is the 15 fields of {@code TestShared.DummyObject1} (which is
- * what the numbers in CLAUDE.md were measured on), three blocks is a 45-field record. Width matters because
+ * what the numbers in AGENTS.md were measured on), three blocks is a 45-field record. Width matters because
  * the per-field cost is what the optimisations target, and because a Glob of 45 fields is a different
  * DefaultGlob implementation than one of 15.
  */

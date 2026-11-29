@@ -1,4 +1,4 @@
-// Puts the partitioned walk in the generated walk's inlining state -- see "The generated walk" in CLAUDE.md. Costs 2.5 %.
+// Puts the partitioned walk in the generated walk's inlining state -- see "The generated walk" in AGENTS.md. Costs 2.5 %.
 [
   {
     match: ["*::*"],

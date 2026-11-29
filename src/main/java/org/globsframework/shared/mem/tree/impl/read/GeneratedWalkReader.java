@@ -23,7 +23,7 @@ import java.lang.foreign.MemorySegment;
  * <p>
  * That is what the first attempt at this could not do. Going through {@code ToGlobFunction}, whose three
  * contexts are objects, cost a call level, three casts per field and a boxed {@code Long} per record —
- * measured at four times what the unrolling earns back. See "The generated walk" in CLAUDE.md.
+ * measured at four times what the unrolling earns back. See "The generated walk" in AGENTS.md.
  * <p>
  * Built only when something is installed to generate ({@code -Dglobs.caller.toGlob=...}) :
  * {@link ToGlobCallerFactory#generated()} answers null otherwise and the walk stays on

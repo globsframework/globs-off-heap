@@ -1,8 +1,8 @@
-# CLAUDE.md
+# AGENTS.md
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+This file provides guidance to AI coding agents (Claude Code, Codex, Vibe, …) when working with code in this repository.
 
-Read `../CLAUDE.md` first: it describes the surrounding workspace (independent repos, directory ↔ artifactId
+Read `../AGENTS.md` first: it describes the surrounding workspace (independent repos, directory ↔ artifactId
 mapping, cross-repo dependency propagation). This directory is `globs-shared` on disk but builds
 `org.globsframework:globs-off-heap`, currently `5.10-SNAPSHOT`, against `globs` 5.13-SNAPSHOT — plus
 `globs-generate` 5.5-SNAPSHOT, in test scope only.
